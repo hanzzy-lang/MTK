@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TKA 2026 - Matematika & Bahasa Indonesia</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Utama */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #f0f4f8; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .hidden { display: none !important; }
+        .card { background: white; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 35px; width: 100%; max-width: 500px; border-top: 8px solid #3b82f6; }
+        .btn-primary { background: #3b82f6; color: white; padding: 14px; border: none; border-radius: 12px; width: 100%; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 1rem; }
+        .btn-primary:hover { background: #2563eb; transform: translateY(-2px); }
+        input, select { width: 100%; padding: 12px; margin: 8px 0 18px; border: 2px solid #e2e8f0; border-radius: 10px; outline: none; }
+        .token-display { background: #eff6ff; color: #1e40af; padding: 10px; border-radius: 10px; text-align: center; font-weight: 800; font-size: 1.5rem; letter-spacing: 4px; margin-bottom: 15px; }
+        
+        /* Exam UI */
+        .exam-container { width: 100%; max-width: 1200px; display: flex; gap: 20px; flex-wrap: wrap; }
+        .soal-panel { flex: 2; background: white; border-radius: 20px; padding: 30px; border: 1px solid #e2e8f0; min-height: 500px; }
+        .nav-panel { flex: 1; background: white; border-radius: 20px; padding: 25px; border: 1px solid #e2e8f0; height: fit-content; }
+        .opsi-item { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border: 2px solid #e2e8f0; border-radius: 50px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opsi-item.selected { background: #3b82f6; color: white; border-color: #3b82f6; }
+        .grid-soal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 15px; }
+        .grid-item { padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; text-align: center; cursor: pointer; font-weight: bold; }
+        .grid-item.current { border-color: #3b82f6; background: #eff6ff; }
+        .grid-item.answered { background: #10b981; color: white; border-color: #10b981; }
+    </style>
+</head>
+<body>
+
+    <div id="stepLogin" class="card">
+        <h2 style="text-align:center">Login Peserta</h2>
+        <div class="token-display" id="tokenLoginBox">250001</div>
+        <label>Nama Lengkap</label>
+        <input type="text" id="namaInput" placeholder="Masukkan nama...">
+        <label>Token Akses</label>
+        <input type="text" id="tokenInput" placeholder="Ketik token di atas...">
+        <button class="btn-primary" onclick="login()">Masuk ke Dashboard</button>
+    </div>
+
+    <div id="stepDash" class="card hidden">
+        <h2>Pilih Mata Ujian</h2>
+        <div style="margin: 15px 0;">
+            <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:5px;">
+                BINDO: <b id="tknBindo">250111</b>
+            </div>
+            <div style="background:#f8fafc; padding:10px; border-radius:8px;">
+                MATEMATIKA: <b id="tknMat">250112</b>
+            </div>
+        </div>
+        <input type="text" id="tknUjianInput" placeholder="Masukkan token mata ujian...">
+        <button class="btn-primary" onclick="validasi()">Konfirmasi Data</button>
+    </div>
+
+    <div id="stepKonf" class="card hidden">
+        <h2 style="margin-bottom:20px;">Konfirmasi Peserta</h2>
+        <div style="line-height:2; border-bottom:1px solid #eee; padding-bottom:15px; margin-bottom:15px;">
+            <p>Nama: <b id="kNama">-</b></p>
+            <p>Mata Ujian: <b id="kMapel">-</b></p>
+            <p>Jumlah Soal: <b>20 Soal</b></p>
+            <p>Waktu: <b>90 Menit</b></p>
+        </div>
+        <button class="btn-primary" style="background:#10b981" onclick="mulai()">MULAI UJIAN</button>
+    </div>
+
+    <div id="stepExam" class="exam-container hidden">
+        <div class="soal-panel">
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px; font-weight:800; color:#3b82f6;">
+                <span id="mapelTitle">MATEMATIKA</span>
+                <span id="timerBox">01:30:00</span>
+            </div>
+            <div id="soalBox" style="font-size:1.1rem; margin-bottom:25px; line-height:1.6;"></div>
+            <div id="opsiBox"></div>
+            <div style="display:flex; gap:10px; margin-top:30px;">
+                <button class="btn-primary" style="background:#64748b" onclick="nav(-1)">Kembali</button>
+                <button class="btn-primary" onclick="nav(1)">Selanjutnya</button>
+            </div>
+        </div>
+        <div class="nav-panel">
+            <h4 style="border-bottom:2px solid #eee; padding-bottom:10px;">Navigasi Soal</h4>
+            <div class="grid-soal" id="gridSoal"></div>
+            <button class="btn-primary" style="margin-top:25px; background:#ef4444;" onclick="selesai()">Selesai & Lihat Hasil</button>
+        </div>
+    </div>
+
+    <div id="stepHasil" class="card hidden">
+        <h2 style="text-align:center">Hasil Ujian</h2>
+        <div id="skorBox" style="font-size:3rem; font-weight:800; text-align:center; color:#10b981; margin:20px 0;">0</div>
+        <div id="rincianHasil" style="max-height:300px; overflow-y:auto; font-size:0.9rem;"></div>
+        <button class="btn-primary" style="margin-top:20px;" onclick="location.reload()">Ulangi</button>
+    </div>
+
+<script>
+// DATA SOAL MATEMATIKA (20 SOAL BERBEDA)
+const soalMat = [
+    { t: "Jika 3x + 7 = 22, maka nilai x adalah...", o: ["3","5","7","15"], k: 1 },
+    { t: "Hasil dari 25% dari 200 adalah...", o: ["25","40","50","100"], k: 2 },
+    { t: "Sebuah persegi memiliki keliling 40 cm. Berapa luasnya?", o: ["80 cm²","100 cm²","160 cm²","400 cm²"], k: 1 },
+    { t: "Median dari data: 5, 8, 3, 9, 6 adalah...", o: ["5","6","8","9"], k: 1 },
+    { t: "Jika harga 5 buku adalah Rp 75.000, berapa harga 2 buku?", o: ["Rp 15.000","Rp 25.000","Rp 30.000","Rp 45.000"], k: 2 },
+    { t: "Volume kubus dengan rusuk 5 cm adalah...", o: ["25 cm³","75 cm³","125 cm³","150 cm³"], k: 2 },
+    { t: "Hasil dari -12 + (-5) x 2 adalah...", o: ["-34","-22","-17","-14"], k: 1 },
+    { t: "Pecahan 3/4 setara dengan...", o: ["25%","50%","75%","80%"], k: 2 },
+    { t: "Sudut yang besarnya 90 derajat disebut sudut...", o: ["Lancip","Tumpul","Siku-siku","Refleks"], k: 2 },
+    { t: "Hasil dari √144 + √81 adalah...", o: ["15","21","25","18"], k: 1 },
+    { t: "Faktor persekutuan terbesar (FPB) dari 12 dan 18 adalah...", o: ["2","3","6","9"], k: 2 },
+    { t: "Banyaknya rusuk pada prisma segitiga adalah...", o: ["6","9","12","5"], k: 1 },
+    { t: "Jika x = 4 dan y = 3, maka nilai dari x² + 2y adalah...", o: ["22","14","20","11"], k: 0 },
+    { t: "Keliling lingkaran dengan jari-jari 7 cm adalah... (π=22/7)", o: ["22 cm","44 cm","88 cm","154 cm"], k: 1 },
+    { t: "Rata-rata (mean) dari 10, 20, 30 adalah...", o: ["15","20","25","30"], k: 1 },
+    { t: "Suku ke-10 dari barisan 2, 4, 6, 8... adalah...", o: ["10","18","20","22"], k: 2 },
+    { t: "Peluang muncul angka pada pelemparan satu koin adalah...", o: ["0","1/2","1/4","1"], k: 1 },
+    { t: "Modus dari data 2, 3, 3, 4, 5, 3 adalah...", o: ["2","3","4","5"], k: 1 },
+    { t: "Sisi yang berhadapan pada dadu berjumlah...", o: ["5","6","7","8"], k: 2 },
+    { t: "Sebuah segitiga alas 6cm tinggi 8cm. Luasnya?", o: ["14cm²","24cm²","48cm²","10cm²"], k: 1 }
+];
+
+// DATA SOAL B. INDO (20 SOAL BERBEDA)
+const soalBindo = [
+    { t: "Ide pokok paragraf adalah...", o: ["Kalimat penjelas","Inti masalah","Judul teks","Kata kunci"], k: 1 },
+    { t: "Antonim dari kata 'Pintar' adalah...", o: ["Cerdas","Bodoh","Rajin","Malas"], k: 1 },
+    { t: "Penulisan kata baku yang benar adalah...", o: ["Apotik","Apotek","Apotiq","Apoteke"], k: 1 },
+    { t: "Teks yang berisi langkah-langkah melakukan sesuatu disebut...", o: ["Deskripsi","Narasi","Prosedur","Eksposisi"], k: 2 },
+    { t: "Majas yang membandingkan benda mati seperti manusia adalah...", o: ["Hiperbola","Metafora","Personifikasi","Litotes"], k: 2 },
+    { t: "Sinonim dari kata 'Bahagia' adalah...", o: ["Sedih","Senang","Duka","Gelisah"], k: 1 },
+    { t: "Kata yang menunjukkan urutan waktu adalah...", o: ["Dan","Atau","Kemudian","Tetapi"], k: 2 },
+    { t: "Unsur intrinsik cerita yang menunjukkan tempat adalah...", o: ["Alur","Tokoh","Latar","Amanat"], k: 2 },
+    { t: "Kalimat yang memerlukan jawaban disebut...", o: ["Perintah","Tanya","Berita","Seru"], k: 1 },
+    { t: "Tokoh jahat dalam cerita disebut...", o: ["Protagonis","Antagonis","Tritagonis","Figuran"], k: 1 },
+    { t: "Bentuk ringkas dari sebuah teks disebut...", o: ["Kutipan","Ringkasan","Catatan","Daftar"], k: 1 },
+    { t: "Latar suasana dalam cerita sedih biasanya ditandai dengan...", o: ["Tawa","Isak tangis","Loncatan","Cahaya terang"], k: 1 },
+    { t: "Suku kata dari 'Pendidikan' berjumlah...", o: ["3","4","5","2"], k: 1 },
+    { t: "Pesan moral dalam cerita disebut...", o: ["Tema","Alur","Amanat","Setting"], k: 2 },
+    { t: "Awalan 'me-' pada kata 'menulis' berfungsi membentuk kata...", o: ["Benda","Sifat","Kerja","Keterangan"], k: 2 },
+    { t: "Tanda titik dua (:) digunakan untuk...", o: ["Akhir kalimat","Perincian","Tanya","Jeda"], k: 1 },
+    { t: "Contoh kata hubung pertentangan adalah...", o: ["Sehingga","Namun","Dan","Jika"], k: 1 },
+    { t: "Subjek dalam kalimat 'Budi makan nasi' adalah...", o: ["Budi","Makan","Nasi","Budi makan"], k: 0 },
+    { t: "Pantun terdiri dari sampiran dan...", o: ["Isi","Penutup","Sajak","Ritme"], k: 0 },
+    { t: "Karya sastra yang terikat bait dan rima disebut...", o: ["Prosa","Puisi","Drama","Novel"], k: 1 }
+];
+
+// STATE MANAGEMENT
+let curData = { nama: '', mapel: '', tkn: '', soal: [], ans: Array(20).fill(null), idx: 0, time: 5400 };
+
+function login() {
+    let n = document.getElementById('namaInput').value;
+    let t = document.getElementById('tokenInput').value;
+    if(n && t === "250001") {
+        curData.nama = n;
+        document.getElementById('stepLogin').classList.add('hidden');
+        document.getElementById('stepDash').classList.remove('hidden');
+    } else alert("Nama harus diisi & Token Login (250001) harus benar!");
+}
+
+function validasi() {
+    let t = document.getElementById('tknUjianInput').value;
+    if(t === "250111") curData.mapel = "BAHASA INDONESIA";
+    else if(t === "250112") curData.mapel = "MATEMATIKA";
+    else return alert("Token Ujian Salah!");
+
+    document.getElementById('kNama').innerText = curData.nama;
+    document.getElementById('kMapel').innerText = curData.mapel;
+    document.getElementById('stepDash').classList.add('hidden');
+    document.getElementById('stepKonf').classList.remove('hidden');
+}
+
+function mulai() {
+    curData.soal = curData.mapel === "MATEMATIKA" ? soalMat : soalBindo;
+    document.getElementById('stepKonf').classList.add('hidden');
+    document.getElementById('stepExam').classList.remove('hidden');
+    document
